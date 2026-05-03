@@ -8,3 +8,148 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+/**
+ * Analysis mode - roast for comedy, help for polite section-by-section feedback
+ */
+export type AnalyzeResumeBodyMode =
+  (typeof AnalyzeResumeBodyMode)[keyof typeof AnalyzeResumeBodyMode];
+
+export const AnalyzeResumeBodyMode = {
+  roast: "roast",
+  help: "help",
+} as const;
+
+export interface AnalyzeResumeBody {
+  /** The plain text of the resume */
+  resumeText: string;
+  /** Analysis mode - roast for comedy, help for polite section-by-section feedback */
+  mode: AnalyzeResumeBodyMode;
+  /** Optional target job role for ATS keyword matching (used in help mode) */
+  targetRole?: string;
+}
+
+export interface ResumeScore {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  clarity: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  impact: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  specificity: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  formatting: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  targeting: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  total: number;
+}
+
+export interface RoastItem {
+  /** The comedic critique line */
+  roast: string;
+  /** Actionable fix paired with the roast */
+  fix: string;
+  /** Which resume section this applies to */
+  section: string;
+}
+
+export interface BulletRewrite {
+  original: string;
+  rewritten: string;
+  explanation: string;
+}
+
+export interface SectionFeedback {
+  section: string;
+  feedback: string;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  score: number;
+}
+
+export type ResumeAnalysisMode =
+  (typeof ResumeAnalysisMode)[keyof typeof ResumeAnalysisMode];
+
+export const ResumeAnalysisMode = {
+  roast: "roast",
+  help: "help",
+} as const;
+
+export interface ResumeAnalysis {
+  /** Unique analysis ID (used for saving/sharing) */
+  id: string;
+  mode: ResumeAnalysisMode;
+  score: ResumeScore;
+  /** The one funny/memorable line for the share card */
+  shareableLine: string;
+  /** Present in roast mode */
+  roasts?: RoastItem[];
+  /** Present in help mode */
+  sectionFeedback?: SectionFeedback[];
+  /** Before/after rewrites for the 3 weakest bullets (help mode) */
+  bulletRewrites?: BulletRewrite[];
+  /** Suggested sections that are missing (help mode) */
+  missingSections?: string[];
+  /** ATS keywords found/missing for target role (help mode, when targetRole is given) */
+  atsKeywords?: string[];
+  /** The target role used for ATS analysis */
+  targetRole?: string;
+  createdAt: string;
+  saved: boolean;
+}
+
+export type ResumeSummaryMode =
+  (typeof ResumeSummaryMode)[keyof typeof ResumeSummaryMode];
+
+export const ResumeSummaryMode = {
+  roast: "roast",
+  help: "help",
+} as const;
+
+export interface ResumeSummary {
+  id: string;
+  mode: ResumeSummaryMode;
+  score: ResumeScore;
+  shareableLine: string;
+  targetRole?: string;
+  createdAt: string;
+}
+
+export type ResumeStatsMostRecentMode =
+  (typeof ResumeStatsMostRecentMode)[keyof typeof ResumeStatsMostRecentMode];
+
+export const ResumeStatsMostRecentMode = {
+  roast: "roast",
+  help: "help",
+} as const;
+
+export interface ResumeStats {
+  totalAnalyses: number;
+  averageScore: number;
+  highestScore: number;
+  mostRecentMode?: ResumeStatsMostRecentMode;
+}

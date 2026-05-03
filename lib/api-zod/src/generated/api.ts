@@ -14,3 +14,363 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Analyzes resume text and returns roast or help mode feedback with scores
+ * @summary Analyze a resume
+ */
+export const AnalyzeResumeBody = zod.object({
+  resumeText: zod.string().describe("The plain text of the resume"),
+  mode: zod
+    .enum(["roast", "help"])
+    .describe(
+      "Analysis mode - roast for comedy, help for polite section-by-section feedback",
+    ),
+  targetRole: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional target job role for ATS keyword matching (used in help mode)",
+    ),
+});
+
+export const analyzeResumeResponseScoreClarityMin = 0;
+export const analyzeResumeResponseScoreClarityMax = 100;
+
+export const analyzeResumeResponseScoreImpactMin = 0;
+export const analyzeResumeResponseScoreImpactMax = 100;
+
+export const analyzeResumeResponseScoreSpecificityMin = 0;
+export const analyzeResumeResponseScoreSpecificityMax = 100;
+
+export const analyzeResumeResponseScoreFormattingMin = 0;
+export const analyzeResumeResponseScoreFormattingMax = 100;
+
+export const analyzeResumeResponseScoreTargetingMin = 0;
+export const analyzeResumeResponseScoreTargetingMax = 100;
+
+export const analyzeResumeResponseScoreTotalMin = 0;
+export const analyzeResumeResponseScoreTotalMax = 100;
+
+export const analyzeResumeResponseSectionFeedbackItemScoreMin = 0;
+export const analyzeResumeResponseSectionFeedbackItemScoreMax = 100;
+
+export const AnalyzeResumeResponse = zod.object({
+  id: zod.string().describe("Unique analysis ID (used for saving\/sharing)"),
+  mode: zod.enum(["roast", "help"]),
+  score: zod.object({
+    clarity: zod
+      .number()
+      .min(analyzeResumeResponseScoreClarityMin)
+      .max(analyzeResumeResponseScoreClarityMax),
+    impact: zod
+      .number()
+      .min(analyzeResumeResponseScoreImpactMin)
+      .max(analyzeResumeResponseScoreImpactMax),
+    specificity: zod
+      .number()
+      .min(analyzeResumeResponseScoreSpecificityMin)
+      .max(analyzeResumeResponseScoreSpecificityMax),
+    formatting: zod
+      .number()
+      .min(analyzeResumeResponseScoreFormattingMin)
+      .max(analyzeResumeResponseScoreFormattingMax),
+    targeting: zod
+      .number()
+      .min(analyzeResumeResponseScoreTargetingMin)
+      .max(analyzeResumeResponseScoreTargetingMax),
+    total: zod
+      .number()
+      .min(analyzeResumeResponseScoreTotalMin)
+      .max(analyzeResumeResponseScoreTotalMax),
+  }),
+  shareableLine: zod
+    .string()
+    .describe("The one funny\/memorable line for the share card"),
+  roasts: zod
+    .array(
+      zod.object({
+        roast: zod.string().describe("The comedic critique line"),
+        fix: zod.string().describe("Actionable fix paired with the roast"),
+        section: zod.string().describe("Which resume section this applies to"),
+      }),
+    )
+    .optional()
+    .describe("Present in roast mode"),
+  sectionFeedback: zod
+    .array(
+      zod.object({
+        section: zod.string(),
+        feedback: zod.string(),
+        score: zod
+          .number()
+          .min(analyzeResumeResponseSectionFeedbackItemScoreMin)
+          .max(analyzeResumeResponseSectionFeedbackItemScoreMax),
+      }),
+    )
+    .optional()
+    .describe("Present in help mode"),
+  bulletRewrites: zod
+    .array(
+      zod.object({
+        original: zod.string(),
+        rewritten: zod.string(),
+        explanation: zod.string(),
+      }),
+    )
+    .optional()
+    .describe("Before\/after rewrites for the 3 weakest bullets (help mode)"),
+  missingSections: zod
+    .array(zod.string())
+    .optional()
+    .describe("Suggested sections that are missing (help mode)"),
+  atsKeywords: zod
+    .array(zod.string())
+    .optional()
+    .describe(
+      "ATS keywords found\/missing for target role (help mode, when targetRole is given)",
+    ),
+  targetRole: zod
+    .string()
+    .optional()
+    .describe("The target role used for ATS analysis"),
+  createdAt: zod.coerce.date(),
+  saved: zod.boolean(),
+});
+
+/**
+ * Returns all saved resume analyses for the authenticated user
+ * @summary List saved resume analyses
+ */
+export const listResumesResponseScoreClarityMin = 0;
+export const listResumesResponseScoreClarityMax = 100;
+
+export const listResumesResponseScoreImpactMin = 0;
+export const listResumesResponseScoreImpactMax = 100;
+
+export const listResumesResponseScoreSpecificityMin = 0;
+export const listResumesResponseScoreSpecificityMax = 100;
+
+export const listResumesResponseScoreFormattingMin = 0;
+export const listResumesResponseScoreFormattingMax = 100;
+
+export const listResumesResponseScoreTargetingMin = 0;
+export const listResumesResponseScoreTargetingMax = 100;
+
+export const listResumesResponseScoreTotalMin = 0;
+export const listResumesResponseScoreTotalMax = 100;
+
+export const ListResumesResponseItem = zod.object({
+  id: zod.string(),
+  mode: zod.enum(["roast", "help"]),
+  score: zod.object({
+    clarity: zod
+      .number()
+      .min(listResumesResponseScoreClarityMin)
+      .max(listResumesResponseScoreClarityMax),
+    impact: zod
+      .number()
+      .min(listResumesResponseScoreImpactMin)
+      .max(listResumesResponseScoreImpactMax),
+    specificity: zod
+      .number()
+      .min(listResumesResponseScoreSpecificityMin)
+      .max(listResumesResponseScoreSpecificityMax),
+    formatting: zod
+      .number()
+      .min(listResumesResponseScoreFormattingMin)
+      .max(listResumesResponseScoreFormattingMax),
+    targeting: zod
+      .number()
+      .min(listResumesResponseScoreTargetingMin)
+      .max(listResumesResponseScoreTargetingMax),
+    total: zod
+      .number()
+      .min(listResumesResponseScoreTotalMin)
+      .max(listResumesResponseScoreTotalMax),
+  }),
+  shareableLine: zod.string(),
+  targetRole: zod.string().optional(),
+  createdAt: zod.coerce.date(),
+});
+export const ListResumesResponse = zod.array(ListResumesResponseItem);
+
+/**
+ * @summary Get a saved resume analysis
+ */
+export const GetResumeParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const getResumeResponseScoreClarityMin = 0;
+export const getResumeResponseScoreClarityMax = 100;
+
+export const getResumeResponseScoreImpactMin = 0;
+export const getResumeResponseScoreImpactMax = 100;
+
+export const getResumeResponseScoreSpecificityMin = 0;
+export const getResumeResponseScoreSpecificityMax = 100;
+
+export const getResumeResponseScoreFormattingMin = 0;
+export const getResumeResponseScoreFormattingMax = 100;
+
+export const getResumeResponseScoreTargetingMin = 0;
+export const getResumeResponseScoreTargetingMax = 100;
+
+export const getResumeResponseScoreTotalMin = 0;
+export const getResumeResponseScoreTotalMax = 100;
+
+export const getResumeResponseSectionFeedbackItemScoreMin = 0;
+export const getResumeResponseSectionFeedbackItemScoreMax = 100;
+
+export const GetResumeResponse = zod.object({
+  id: zod.string().describe("Unique analysis ID (used for saving\/sharing)"),
+  mode: zod.enum(["roast", "help"]),
+  score: zod.object({
+    clarity: zod
+      .number()
+      .min(getResumeResponseScoreClarityMin)
+      .max(getResumeResponseScoreClarityMax),
+    impact: zod
+      .number()
+      .min(getResumeResponseScoreImpactMin)
+      .max(getResumeResponseScoreImpactMax),
+    specificity: zod
+      .number()
+      .min(getResumeResponseScoreSpecificityMin)
+      .max(getResumeResponseScoreSpecificityMax),
+    formatting: zod
+      .number()
+      .min(getResumeResponseScoreFormattingMin)
+      .max(getResumeResponseScoreFormattingMax),
+    targeting: zod
+      .number()
+      .min(getResumeResponseScoreTargetingMin)
+      .max(getResumeResponseScoreTargetingMax),
+    total: zod
+      .number()
+      .min(getResumeResponseScoreTotalMin)
+      .max(getResumeResponseScoreTotalMax),
+  }),
+  shareableLine: zod
+    .string()
+    .describe("The one funny\/memorable line for the share card"),
+  roasts: zod
+    .array(
+      zod.object({
+        roast: zod.string().describe("The comedic critique line"),
+        fix: zod.string().describe("Actionable fix paired with the roast"),
+        section: zod.string().describe("Which resume section this applies to"),
+      }),
+    )
+    .optional()
+    .describe("Present in roast mode"),
+  sectionFeedback: zod
+    .array(
+      zod.object({
+        section: zod.string(),
+        feedback: zod.string(),
+        score: zod
+          .number()
+          .min(getResumeResponseSectionFeedbackItemScoreMin)
+          .max(getResumeResponseSectionFeedbackItemScoreMax),
+      }),
+    )
+    .optional()
+    .describe("Present in help mode"),
+  bulletRewrites: zod
+    .array(
+      zod.object({
+        original: zod.string(),
+        rewritten: zod.string(),
+        explanation: zod.string(),
+      }),
+    )
+    .optional()
+    .describe("Before\/after rewrites for the 3 weakest bullets (help mode)"),
+  missingSections: zod
+    .array(zod.string())
+    .optional()
+    .describe("Suggested sections that are missing (help mode)"),
+  atsKeywords: zod
+    .array(zod.string())
+    .optional()
+    .describe(
+      "ATS keywords found\/missing for target role (help mode, when targetRole is given)",
+    ),
+  targetRole: zod
+    .string()
+    .optional()
+    .describe("The target role used for ATS analysis"),
+  createdAt: zod.coerce.date(),
+  saved: zod.boolean(),
+});
+
+/**
+ * @summary Save a resume analysis to user history
+ */
+export const SaveResumeParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const saveResumeResponseScoreClarityMin = 0;
+export const saveResumeResponseScoreClarityMax = 100;
+
+export const saveResumeResponseScoreImpactMin = 0;
+export const saveResumeResponseScoreImpactMax = 100;
+
+export const saveResumeResponseScoreSpecificityMin = 0;
+export const saveResumeResponseScoreSpecificityMax = 100;
+
+export const saveResumeResponseScoreFormattingMin = 0;
+export const saveResumeResponseScoreFormattingMax = 100;
+
+export const saveResumeResponseScoreTargetingMin = 0;
+export const saveResumeResponseScoreTargetingMax = 100;
+
+export const saveResumeResponseScoreTotalMin = 0;
+export const saveResumeResponseScoreTotalMax = 100;
+
+export const SaveResumeResponse = zod.object({
+  id: zod.string(),
+  mode: zod.enum(["roast", "help"]),
+  score: zod.object({
+    clarity: zod
+      .number()
+      .min(saveResumeResponseScoreClarityMin)
+      .max(saveResumeResponseScoreClarityMax),
+    impact: zod
+      .number()
+      .min(saveResumeResponseScoreImpactMin)
+      .max(saveResumeResponseScoreImpactMax),
+    specificity: zod
+      .number()
+      .min(saveResumeResponseScoreSpecificityMin)
+      .max(saveResumeResponseScoreSpecificityMax),
+    formatting: zod
+      .number()
+      .min(saveResumeResponseScoreFormattingMin)
+      .max(saveResumeResponseScoreFormattingMax),
+    targeting: zod
+      .number()
+      .min(saveResumeResponseScoreTargetingMin)
+      .max(saveResumeResponseScoreTargetingMax),
+    total: zod
+      .number()
+      .min(saveResumeResponseScoreTotalMin)
+      .max(saveResumeResponseScoreTotalMax),
+  }),
+  shareableLine: zod.string(),
+  targetRole: zod.string().optional(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Get aggregated stats for authenticated user
+ */
+export const GetResumeStatsResponse = zod.object({
+  totalAnalyses: zod.number(),
+  averageScore: zod.number(),
+  highestScore: zod.number(),
+  mostRecentMode: zod.enum(["roast", "help"]).optional(),
+});

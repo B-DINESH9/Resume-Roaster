@@ -6,4 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeResumeBody";
+export * from "./analyzeResumeBodyMode";
+export * from "./bulletRewrite";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./resumeAnalysis";
+export * from "./resumeAnalysisMode";
+export * from "./resumeScore";
+export * from "./resumeStats";
+export * from "./resumeStatsMostRecentMode";
+export * from "./resumeSummary";
+export * from "./resumeSummaryMode";
+export * from "./roastItem";
+export * from "./sectionFeedback";

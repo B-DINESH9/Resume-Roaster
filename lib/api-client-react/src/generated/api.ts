@@ -5,18 +5,28 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalyzeResumeBody,
+  ErrorResponse,
+  HealthStatus,
+  ResumeAnalysis,
+  ResumeStats,
+  ResumeSummary,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +102,413 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Analyzes resume text and returns roast or help mode feedback with scores
+ * @summary Analyze a resume
+ */
+export const getAnalyzeResumeUrl = () => {
+  return `/api/resumes/analyze`;
+};
+
+export const analyzeResume = async (
+  analyzeResumeBody: AnalyzeResumeBody,
+  options?: RequestInit,
+): Promise<ResumeAnalysis> => {
+  return customFetch<ResumeAnalysis>(getAnalyzeResumeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeResumeBody),
+  });
+};
+
+export const getAnalyzeResumeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeResume>>,
+    TError,
+    { data: BodyType<AnalyzeResumeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeResume>>,
+  TError,
+  { data: BodyType<AnalyzeResumeBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeResume"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeResume>>,
+    { data: BodyType<AnalyzeResumeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeResume(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeResumeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeResume>>
+>;
+export type AnalyzeResumeMutationBody = BodyType<AnalyzeResumeBody>;
+export type AnalyzeResumeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze a resume
+ */
+export const useAnalyzeResume = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeResume>>,
+    TError,
+    { data: BodyType<AnalyzeResumeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeResume>>,
+  TError,
+  { data: BodyType<AnalyzeResumeBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeResumeMutationOptions(options));
+};
+
+/**
+ * Returns all saved resume analyses for the authenticated user
+ * @summary List saved resume analyses
+ */
+export const getListResumesUrl = () => {
+  return `/api/resumes`;
+};
+
+export const listResumes = async (
+  options?: RequestInit,
+): Promise<ResumeSummary[]> => {
+  return customFetch<ResumeSummary[]>(getListResumesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListResumesQueryKey = () => {
+  return [`/api/resumes`] as const;
+};
+
+export const getListResumesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listResumes>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listResumes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListResumesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listResumes>>> = ({
+    signal,
+  }) => listResumes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listResumes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListResumesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listResumes>>
+>;
+export type ListResumesQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List saved resume analyses
+ */
+
+export function useListResumes<
+  TData = Awaited<ReturnType<typeof listResumes>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listResumes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListResumesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a saved resume analysis
+ */
+export const getGetResumeUrl = (id: string) => {
+  return `/api/resumes/${id}`;
+};
+
+export const getResume = async (
+  id: string,
+  options?: RequestInit,
+): Promise<ResumeAnalysis> => {
+  return customFetch<ResumeAnalysis>(getGetResumeUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetResumeQueryKey = (id: string) => {
+  return [`/api/resumes/${id}`] as const;
+};
+
+export const getGetResumeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getResume>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getResume>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetResumeQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getResume>>> = ({
+    signal,
+  }) => getResume(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getResume>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetResumeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getResume>>
+>;
+export type GetResumeQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a saved resume analysis
+ */
+
+export function useGetResume<
+  TData = Awaited<ReturnType<typeof getResume>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getResume>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetResumeQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a resume analysis to user history
+ */
+export const getSaveResumeUrl = (id: string) => {
+  return `/api/resumes/${id}/save`;
+};
+
+export const saveResume = async (
+  id: string,
+  options?: RequestInit,
+): Promise<ResumeSummary> => {
+  return customFetch<ResumeSummary>(getSaveResumeUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSaveResumeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveResume>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveResume>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["saveResume"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveResume>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return saveResume(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveResumeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveResume>>
+>;
+
+export type SaveResumeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Save a resume analysis to user history
+ */
+export const useSaveResume = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveResume>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveResume>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getSaveResumeMutationOptions(options));
+};
+
+/**
+ * @summary Get aggregated stats for authenticated user
+ */
+export const getGetResumeStatsUrl = () => {
+  return `/api/resumes/stats`;
+};
+
+export const getResumeStats = async (
+  options?: RequestInit,
+): Promise<ResumeStats> => {
+  return customFetch<ResumeStats>(getGetResumeStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetResumeStatsQueryKey = () => {
+  return [`/api/resumes/stats`] as const;
+};
+
+export const getGetResumeStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getResumeStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getResumeStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetResumeStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getResumeStats>>> = ({
+    signal,
+  }) => getResumeStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getResumeStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetResumeStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getResumeStats>>
+>;
+export type GetResumeStatsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get aggregated stats for authenticated user
+ */
+
+export function useGetResumeStats<
+  TData = Awaited<ReturnType<typeof getResumeStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getResumeStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetResumeStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

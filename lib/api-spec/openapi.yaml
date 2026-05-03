@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: resumes
+    description: Resume analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,124 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /resumes/analyze:
+    post:
+      operationId: analyzeResume
+      tags: [resumes]
+      summary: Analyze a resume
+      description: Analyzes resume text and returns roast or help mode feedback with scores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeResumeBody"
+      responses:
+        "200":
+          description: Resume analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resumes:
+    get:
+      operationId: listResumes
+      tags: [resumes]
+      summary: List saved resume analyses
+      description: Returns all saved resume analyses for the authenticated user
+      responses:
+        "200":
+          description: List of resume analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResumeSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resumes/{id}:
+    get:
+      operationId: getResume
+      tags: [resumes]
+      summary: Get a saved resume analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resume analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resumes/{id}/save:
+    post:
+      operationId: saveResume
+      tags: [resumes]
+      summary: Save a resume analysis to user history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Saved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resumes/stats:
+    get:
+      operationId: getResumeStats
+      tags: [resumes]
+      summary: Get aggregated stats for authenticated user
+      responses:
+        "200":
+          description: User resume stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeStats"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +154,205 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    AnalyzeResumeBody:
+      type: object
+      properties:
+        resumeText:
+          type: string
+          description: The plain text of the resume
+        mode:
+          type: string
+          enum: [roast, help]
+          description: Analysis mode - roast for comedy, help for polite section-by-section feedback
+        targetRole:
+          type: string
+          description: Optional target job role for ATS keyword matching (used in help mode)
+      required:
+        - resumeText
+        - mode
+
+    ResumeScore:
+      type: object
+      properties:
+        clarity:
+          type: integer
+          minimum: 0
+          maximum: 100
+        impact:
+          type: integer
+          minimum: 0
+          maximum: 100
+        specificity:
+          type: integer
+          minimum: 0
+          maximum: 100
+        formatting:
+          type: integer
+          minimum: 0
+          maximum: 100
+        targeting:
+          type: integer
+          minimum: 0
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+        - clarity
+        - impact
+        - specificity
+        - formatting
+        - targeting
+        - total
+
+    RoastItem:
+      type: object
+      properties:
+        roast:
+          type: string
+          description: The comedic critique line
+        fix:
+          type: string
+          description: Actionable fix paired with the roast
+        section:
+          type: string
+          description: Which resume section this applies to
+      required:
+        - roast
+        - fix
+        - section
+
+    BulletRewrite:
+      type: object
+      properties:
+        original:
+          type: string
+        rewritten:
+          type: string
+        explanation:
+          type: string
+      required:
+        - original
+        - rewritten
+        - explanation
+
+    SectionFeedback:
+      type: object
+      properties:
+        section:
+          type: string
+        feedback:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+        - section
+        - feedback
+        - score
+
+    ResumeAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique analysis ID (used for saving/sharing)
+        mode:
+          type: string
+          enum: [roast, help]
+        score:
+          $ref: "#/components/schemas/ResumeScore"
+        shareableLine:
+          type: string
+          description: The one funny/memorable line for the share card
+        roasts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoastItem"
+          description: Present in roast mode
+        sectionFeedback:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectionFeedback"
+          description: Present in help mode
+        bulletRewrites:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulletRewrite"
+          description: Before/after rewrites for the 3 weakest bullets (help mode)
+        missingSections:
+          type: array
+          items:
+            type: string
+          description: Suggested sections that are missing (help mode)
+        atsKeywords:
+          type: array
+          items:
+            type: string
+          description: ATS keywords found/missing for target role (help mode, when targetRole is given)
+        targetRole:
+          type: string
+          description: The target role used for ATS analysis
+        createdAt:
+          type: string
+          format: date-time
+        saved:
+          type: boolean
+      required:
+        - id
+        - mode
+        - score
+        - shareableLine
+        - createdAt
+        - saved
+
+    ResumeSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        mode:
+          type: string
+          enum: [roast, help]
+        score:
+          $ref: "#/components/schemas/ResumeScore"
+        shareableLine:
+          type: string
+        targetRole:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - mode
+        - score
+        - shareableLine
+        - createdAt
+
+    ResumeStats:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        averageScore:
+          type: number
+        highestScore:
+          type: integer
+        mostRecentMode:
+          type: string
+          enum: [roast, help]
+      required:
+        - totalAnalyses
+        - averageScore
+        - highestScore
